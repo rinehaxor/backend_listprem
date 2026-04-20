@@ -9,6 +9,7 @@ use Filament\Forms;
 use Filament\Forms\Form;
 use Filament\Resources\Resource;
 use Filament\Tables;
+use Filament\Tables\Actions\Action;
 use Filament\Tables\Table;
 
 class ExpenseResource extends Resource
@@ -134,6 +135,39 @@ class ExpenseResource extends Resource
                 Tables\Actions\BulkActionGroup::make([
                     Tables\Actions\DeleteBulkAction::make(),
                 ]),
+            ])
+            ->headerActions([
+                Action::make('export_excel')
+                    ->label('Export Excel')
+                    ->icon('heroicon-o-arrow-down-tray')
+                    ->color('success')
+                    ->form([
+                        Forms\Components\Select::make('bulan')
+                            ->label('Bulan')
+                            ->options([
+                                1 => 'Januari', 2 => 'Februari', 3 => 'Maret',
+                                4 => 'April', 5 => 'Mei', 6 => 'Juni',
+                                7 => 'Juli', 8 => 'Agustus', 9 => 'September',
+                                10 => 'Oktober', 11 => 'November', 12 => 'Desember',
+                            ])
+                            ->default(Carbon::now()->month)
+                            ->required(),
+                        Forms\Components\Select::make('tahun')
+                            ->label('Tahun')
+                            ->options(fn () => collect(range(Carbon::now()->year, Carbon::now()->year - 3))
+                                ->mapWithKeys(fn ($y) => [$y => $y])->toArray())
+                            ->default(Carbon::now()->year)
+                            ->required(),
+                    ])
+                    ->action(function (array $data) {
+                        return redirect()->to(route('export.expenses', [
+                            'bulan' => $data['bulan'],
+                            'tahun' => $data['tahun'],
+                        ]));
+                    })
+                    ->modalHeading('Export Pengeluaran ke Excel')
+                    ->modalSubmitActionLabel('Download Excel')
+                    ->modalIcon('heroicon-o-arrow-down-tray'),
             ])
             ->defaultSort('id', 'desc');
     }

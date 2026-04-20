@@ -2,6 +2,7 @@
 
 use App\Http\Controllers\Api\V1\EmailController;
 use App\Http\Controllers\Api\V1\ExpenseController;
+use App\Http\Controllers\Api\V1\ExportController;
 use App\Http\Controllers\Api\V1\IncomeController;
 use App\Http\Controllers\Api\V1\XAccountController;
 use App\Http\Middleware\ValidateApiKey;
@@ -33,6 +34,7 @@ Route::prefix('v1')->middleware(ValidateApiKey::class)->group(function () {
         Route::delete('/last', [IncomeController::class, 'destroyLast']); // /undo
         Route::put('/{id}', [IncomeController::class, 'update']);     // /edit
         Route::delete('/{id}', [IncomeController::class, 'destroy']); // /delete
+        Route::get('/export', [ExportController::class, 'incomes']);  // /export excel
     });
 
     // ===== PENGELUARAN (Expense) =====
@@ -42,6 +44,7 @@ Route::prefix('v1')->middleware(ValidateApiKey::class)->group(function () {
         Route::get('/today', [ExpenseController::class, 'today']);    // /spendtoday
         Route::get('/month', [ExpenseController::class, 'month']);    // /spendmonth
         Route::delete('/{id}', [ExpenseController::class, 'destroy']); // /spenddelete
+        Route::get('/export', [ExportController::class, 'expenses']);  // /export excel
     });
 
     // ===== EMAIL =====
