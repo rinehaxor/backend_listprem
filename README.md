@@ -330,6 +330,108 @@ Semua response mengandung field `message` yang **siap dikirim langsung ke chat**
 | platform | enum | `telegram` / `whatsapp` / `other` |
 | is_active | boolean | Aktif/tidak |
 
+### Tabel `temp_mails`
+| Column | Type | Keterangan |
+|--------|------|------------|
+| id | bigint | Auto increment |
+| email | string | Alamat temp mail (unique) |
+| token | string(64) | Token unik (hidden dari JSON) |
+| keterangan | string | Catatan |
+| source | string | `dashboard` / `telegram` / `whatsapp` |
+| source_user | string | Siapa yang buat |
+
+### Tabel `temp_mail_messages`
+| Column | Type | Keterangan |
+|--------|------|------------|
+| id | bigint | Auto increment |
+| temp_mail_id | bigint | FK ke `temp_mails` (cascade delete) |
+| sender | string | Alamat pengirim |
+| subject | string | Subject email |
+| text_body | longtext | Isi versi text |
+| html_body | longtext | Isi versi HTML |
+| received_at | timestamp | Waktu diterima |
+
+---
+
+## 📧 Temp Mail
+
+Temp mail = alamat email sekali pakai buat daftar app. Generate dari dashboard,
+email masuk (OTP / kode verifikasi) otomatis muncul di inbox.
+
+### Config (.env)
+
+```env
+TEMPMAIL_DOMAINS=tempmail.local,sansmail.temp
+TEMPMAIL_WEBHOOK_SECRET=tempmail-internal
+```
+
+- `TEMPMAIL_DOMAINS` — domain yang boleh dipakai, pisah koma. Harus domain yang
+  MX-nya nunjuk ke mail server kamu (Haraka / Postfix / cPanel).
+- `TEMPMAIL_WEBHOOK_SECRET` — secret buat endpoint webhook email masuk.
+
+### Dashboard
+
+Menu **Temp Mail** di `http://localhost:8000/admin`:
+
+1. Isi username (atau klik 🎲 random) + pilih domain → **Generate**
+2. Alamat jadi, klik 📋 buat copy
+3. Klik temp mail di daftar kiri → inbox kebuka, auto refresh tiap 10 detik
+4. Pesan masuk tampil; klik buat baca isinya
+5. **Simpan ke Email** — pindah ke menu Email (password encrypted)
+6. **Tambah Pesan** — catat OTP manual (buat testing)
+
+### API (butuh header `X-API-Key`)
+
+| Method | Endpoint | Fungsi |
+|--------|----------|--------|
+| GET | `/api/v1/temp-mails/domains` | Daftar domain |
+| GET | `/api/v1/temp-mails` | Daftar temp mail |
+| POST | `/api/v1/temp-mails` | Generate temp mail |
+| GET | `/api/v1/temp-mails/{id}` | Detail + isi inbox |
+| POST | `/api/v1/temp-mails/{id}/messages` | Tambah pesan manual |
+| PUT | `/api/v1/temp-mails/{id}` | Edit keterangan |
+| DELETE | `/api/v1/temp-mails/{id}` | Hapus temp mail |
+
+Contoh:
+
+```bash
+curl -X POST http://localhost:8000/api/v1/temp-mails \
+  -H "X-API-Key: API_KEY_KAMU" \
+  -H "Content-Type: application/json" \
+  -d '{"username":"budi.pratama42","domain":"tempmail.local","keterangan":"buat daftar CapCut"}'
+```
+
+### Webhook email masuk
+
+Mail server (Haraka / Postfix / cPanel pipe / AWS SES) tinggal POST ke Laravel:
+
+```
+POST /api/v1/temp-mail/inbound
+Header: X-TempMail-Secret: TEMPMAIL_WEBHOOK_SECRET
+Body:   { "to": "...", "from": "...", "subject": "...", "textBody": "...", "htmlBody": "..." }
+```
+
+Response: `200` tersimpan · `404` alamat belum di-generate (abaikan) · `401` secret salah.
+
+Contoh Haraka plugin:
+
+```js
+const options = {
+    hostname: '127.0.0.1',
+    port: 8000,
+    path: '/api/v1/temp-mail/inbound',
+    method: 'POST',
+    headers: {
+        'Content-Type': 'application/json',
+        'X-TempMail-Secret': process.env.WEBHOOK_SECRET,
+    },
+};
+```
+
+Catatan: webhook sengaja tanpa API key (dipakai mail server), pengamanannya
+pakai header secret + `hash_equals`.
+
+
 ---
 
 ## 📁 Struktur Project
@@ -338,6 +440,8 @@ Semua response mengandung field `message` yang **siap dikirim langsung ke chat**
 be_list_appprem/
 ├── app/
 │   ├── Filament/
+│   │   ├── Pages/              # Custom page
+│   │   │   └── TempMail.php    # Generate temp mail + inbox
 │   │   ├── Resources/          # Dashboard CRUD
 │   │   │   ├── IncomeResource.php
 │   │   │   ├── ExpenseResource.php
@@ -352,18 +456,22 @@ be_list_appprem/
 │   │   ├── Controllers/Api/V1/ # API Controllers
 │   │   │   ├── IncomeController.php
 │   │   │   ├── ExpenseController.php
-│   │   │   └── EmailController.php
+│   │   │   ├── EmailController.php
+│   │   │   └── TempMailController.php
 │   │   └── Middleware/
 │   │       └── ValidateApiKey.php
 │   ├── Models/
 │   │   ├── Income.php
 │   │   ├── Expense.php
 │   │   ├── Email.php
+│   │   ├── TempMail.php
+│   │   ├── TempMailMessage.php
 │   │   └── ApiKey.php
 │   └── Services/               # Business logic
 │       ├── IncomeService.php
 │       ├── ExpenseService.php
-│       └── EmailService.php
+│       ├── EmailService.php
+│       └── TempMailService.php
 ├── bot-example/                 # Contoh bot Telegram
 │   ├── index.js
 │   ├── package.json

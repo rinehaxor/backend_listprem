@@ -28,6 +28,21 @@ return [
         'key' => env('RESEND_KEY'),
     ],
 
+    /*
+    |--------------------------------------------------------------------------
+    | Temp Mail
+    |--------------------------------------------------------------------------
+    |
+    | Domain untuk generate temp mail (pisah dengan koma) dan secret untuk
+    | webhook email masuk dari mail server (Haraka / Postfix / cPanel / SES).
+    |
+    */
+
+    'tempmail' => [
+        'domains' => array_values(array_filter(array_map('trim', explode(',', (string) env('TEMPMAIL_DOMAINS', 'tempmail.local'))))),
+        'webhook_secret' => env('TEMPMAIL_WEBHOOK_SECRET', 'tempmail-internal'),
+    ],
+
     'slack' => [
         'notifications' => [
             'bot_user_oauth_token' => env('SLACK_BOT_USER_OAUTH_TOKEN'),

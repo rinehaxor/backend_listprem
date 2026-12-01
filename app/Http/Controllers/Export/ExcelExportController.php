@@ -7,7 +7,7 @@ use App\Models\Income;
 use App\Models\Expense;
 use Carbon\Carbon;
 use Illuminate\Http\Request;
-use Rap2hpoutre\FastExcel\FastExcel;
+use App\Helpers\SimpleExcel;
 
 class ExcelExportController extends Controller
 {
@@ -47,7 +47,7 @@ class ExcelExportController extends Controller
 
         $filename = 'Pemasukan_' . ($bulanNames[(int)$bulan] ?? $bulan) . '_' . $tahun . '.xlsx';
 
-        return (new FastExcel($incomes))->download($filename);
+        return SimpleExcel::download($incomes, $filename);
     }
 
     /**
@@ -86,6 +86,6 @@ class ExcelExportController extends Controller
 
         $filename = 'Pengeluaran_' . ($bulanNames[(int)$bulan] ?? $bulan) . '_' . $tahun . '.xlsx';
 
-        return (new FastExcel($expenses))->download($filename);
+        return SimpleExcel::download($expenses, $filename);
     }
 }

@@ -21,3 +21,7 @@ yarn-error.log
 /.nova
 /.vscode
 /.zed
+
+/tempmail-upload.zip
+/tempmail-update-2.zip
+/tempmail-update-3.zip

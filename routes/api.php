@@ -4,6 +4,7 @@ use App\Http\Controllers\Api\V1\EmailController;
 use App\Http\Controllers\Api\V1\ExpenseController;
 use App\Http\Controllers\Api\V1\ExportController;
 use App\Http\Controllers\Api\V1\IncomeController;
+use App\Http\Controllers\Api\V1\TempMailController;
 use App\Http\Controllers\Api\V1\XAccountController;
 use App\Http\Middleware\ValidateApiKey;
 use Illuminate\Support\Facades\Route;
@@ -62,4 +63,29 @@ Route::prefix('v1')->middleware(ValidateApiKey::class)->group(function () {
         Route::put('/{id}', [XAccountController::class, 'update']);      // /xedit
         Route::delete('/{id}', [XAccountController::class, 'destroy']); // /xdelete
     });
+
+
+    // ===== TEMP MAIL =====
+    Route::prefix('temp-mails')->group(function () {
+        Route::get('/domains', [TempMailController::class, 'domains']);              // daftar domain
+        Route::get('/', [TempMailController::class, 'index']);                       // daftar temp mail
+        Route::post('/', [TempMailController::class, 'store']);                      // generate temp mail
+        Route::get('/{id}', [TempMailController::class, 'show']);                    // detail + isi inbox
+        Route::post('/{id}/messages', [TempMailController::class, 'storeMessage']);  // tambah pesan manual
+        Route::put('/{id}', [TempMailController::class, 'update']);                  // edit keterangan
+        Route::delete('/{id}', [TempMailController::class, 'destroy']);              // hapus
+    });
 });
+
+/*
+|--------------------------------------------------------------------------
+| Webhook Temp Mail — email masuk dari mail server (Haraka / Postfix / cPanel)
+| Tanpa API key, pakai header X-TempMail-Secret
+|--------------------------------------------------------------------------
+*/
+Route::post('v1/temp-mail/inbound', [TempMailController::class, 'inbound'])
+    ->middleware('throttle:120,1');
+
+// Email mentah dari Cloudflare Email Worker (body = MIME utuh)
+Route::post('v1/temp-mail/inbound-raw', [TempMailController::class, 'inboundRaw'])
+    ->middleware('throttle:120,1');
